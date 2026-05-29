@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小米全屋智能报价系统</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+        .container { max-width: 900px; margin: 0 auto; padding: 15px; }
+        .header { text-align: center; padding: 25px 0; background: linear-gradient(135deg, #FF6900, #ff8533); border-radius: 12px; margin-bottom: 20px; color: white; }
+        .header h1 { font-size: 1.6rem; margin-bottom: 5px; }
+        .header p { font-size: 0.9rem; opacity: 0.9; }
+
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.85rem; color: #666; margin-bottom: 5px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 0.95rem; transition: border 0.2s; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #FF6900; }
+
+        .room-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .room-grid .form-group input { text-align: center; }
+        @media (max-width: 600px) { .room-grid { grid-template-columns: repeat(2, 1fr); } }
+
+        .module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+        .module-box { border: 2px solid #eee; border-radius: 10px; padding: 15px; transition: all 0.2s; }
+        .module-box:hover { border-color: #FF6900; }
+        .module-box.enabled { border-color: #FF6900; background: #fff8f5; }
+        .module-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .module-name { font-weight: 600; }
+        .toggle-btn { background: #eee; border: none; width: 44px; height: 24px; border-radius: 12px; cursor: pointer; position: relative; transition: background 0.3s; }
+        .toggle-btn::after { content: ''; position: absolute; width: 20px; height: 20px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: transform 0.3s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .toggle-btn.active { background: #FF6900; }
+        .toggle-btn.active::after { transform: translateX(20px); }
+        .level-options { display: flex; gap: 8px; }
+        .level-options label { flex: 1; text-align: center; padding: 8px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+        .level-options input { display: none; }
+        .level-options input:checked + label { background: #FF6900; color: white; border-color: #FF6900; }
+        .level-options label:hover { border-color: #FF6900; }
+
+        .btn { padding: 14px 32px; border: none; border-radius: 10px; font-size: 1rem; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+        .btn-primary { background: linear-gradient(135deg, #FF6900, #ff8533); color: white; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,105,0,0.3); }
+        .btn-secondary { background: #f0f0f0; color: #666; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .btn-group { display: flex; gap: 12px; justify-content: center; margin: 20px 0; }
+
+        .total-box { text-align: center; padding: 25px; background: linear-gradient(135deg, #fff3e0, #ffe8cc); border-radius: 12px; margin-bottom: 15px; }
+        .total-label { font-size: 0.9rem; color: #666; }
+        .total-price { font-size: 2.2rem; color: #FF6900; font-weight: bold; }
+        .total-note { font-size: 0.8rem; color: #999; margin-top: 5px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { background: #FF6900; color: white; padding: 10px; text-align: left; font-weight: 500; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+        tr:hover { background: #f9f9f9; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .summary-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .summary-row:last-child { border-bottom: none; }
+        .summary-label { color: #666; }
+        .summary-value { font-weight: 600; }
+        .summary-total { font-size: 1.2rem; color: #FF6900; font-weight: bold; }
+
+        .install-slider { margin: 15px 0; }
+        .install-slider label { display: block; margin-bottom: 8px; }
+        .install-slider input[type="range"] { width: 100%; accent-color: #FF6900; }
+        .slider-value { text-align: center; color: #FF6900; font-weight: 600; }
+
+        .export-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 15px; }
+        .export-btns .btn { padding: 10px 24px; font-size: 0.9rem; }
+
+        .hidden { display: none; }
+
+        @media print {
+            body { background: white; }
+            .header { background: #FF6900 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print { display: none !important; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+        }
+
+        .footer { text-align: center; padding: 20px; color: #999; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🏠 小米全屋智能报价系统</h1>
+        <p>智能选型 · 自动计算 · 一键出单</p>
+    </div>
+
+    <!-- 客户信息 -->
+    <div class="card no-print">
+        <div class="card-title">📋 客户信息</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>客户姓名</label>
+                <input type="text" id="customerName" placeholder="请输入客户姓名">
+            </div>
+            <div class="form-group">
+                <label>联系电话</label>
+                <input type="tel" id="customerPhone" placeholder="请输入联系电话">
+            </div>
+            <div class="form-group">
+                <label>项目地址</label>
+                <input type="text" id="customerAddress" placeholder="请输入项目地址">
+            </div>
+        </div>
+    </div>
+
+    <!-- 房屋信息 -->
+    <div class="card no-print">
+        <div class="card-title">🏠 房屋信息</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>房屋面积</label>
+                <select id="areaSelect" onchange="updateRooms()">
+                    <option value="50以下">50㎡以下</option>
+                    <option value="50-70">50-70㎡</option>
+                    <option value="70-90">70-90㎡</option>
+                    <option value="90-120" selected>90-120㎡</option>
+                    <option value="120-150">120-150㎡</option>
+                    <option value="150-200">150-200㎡</option>
+                    <option value="200以上">200㎡以上(大平层/别墅)</option>
+                </select>
+            </div>
+        </div>
+        <div style="margin-top: 12px;">
+            <label style="font-size: 0.85rem; color: #666; display: block; margin-bottom: 8px;">房间数量（可手动调整）</label>
+            <div class="room-grid">
+                <div class="form-group"><label>客厅</label><input type="number" id="room-客厅" value="1" min="0" max="5"></div>
+                <div class="form-group"><label>卧室</label><input type="number" id="room-卧室" value="3" min="0" max="10"></div>
+                <div class="form-group"><label>餐厅</label><input type="number" id="room-餐厅" value="1" min="0" max="3"></div>
+                <div class="form-group"><label>厨房</label><input type="number" id="room-厨房" value="1" min="0" max="3"></div>
+                <div class="form-group"><label>卫生间</label><input type="number" id="room-卫生间" value="2" min="0" max="5"></div>
+                <div class="form-group"><label>阳台</label><input type="number" id="room-阳台" value="1" min="0" max="5"></div>
+                <div class="form-group"><label>玄关</label><input type="number" id="room-玄关" value="1" min="0" max="3"></div>
+                <div class="form-group"><label>书房</label><input type="number" id="room-书房" value="0" min="0" max="5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 功能模块 -->
+    <div class="card no-print">
+        <div class="card-title">⚙️ 功能模块配置</div>
+        <div class="module-grid" id="moduleGrid"></div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="btn-group no-print">
+        <button class="btn btn-primary" onclick="generateQuote()">🧮 生成报价</button>
+        <button class="btn btn-secondary" onclick="clearQuote()">🗑️ 清空</button>
+    </div>
+
+    <!-- 报价结果 -->
+    <div id="resultArea" class="hidden">
+        <div class="total-box">
+            <div class="total-label">报价总额（不含安装费）</div>
+            <div class="total-price" id="totalPrice">¥ 0</div>
+            <div class="total-note" id="totalNote">共 0 项产品</div>
+        </div>
+
+        <!-- 模块汇总 -->
+        <div class="card">
+            <div class="card-title">📊 费用明细</div>
+            <div id="summaryArea"></div>
+        </div>
+
+        <!-- 安装费 -->
+        <div class="card no-print">
+            <div class="card-title">🔧 安装调试费</div>
+            <div class="install-slider">
+                <label>安装费率：<span class="slider-value" id="rateValue">15%</span></label>
+                <input type="range" id="installRate" min="0" max="30" value="15" oninput="updateInstallFee()">
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">产品费用</span>
+                <span class="summary-value" id="productFee">¥ 0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">安装调试费</span>
+                <span class="summary-value" id="installFee">¥ 0</span>
+            </div>
+            <div class="summary-row">
+                <span class="summary-label">含安装总价</span>
+                <span class="summary-total" id="grandTotal">¥ 0</span>
+            </div>
+        </div>
+
+        <!-- 详细清单 -->
+        <div class="card">
+            <div class="card-title">📋 产品详细清单</div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>功能模块</th>
+                            <th>档位</th>
+                            <th>位置</th>
+                            <th>产品名称</th>
+                            <th class="text-right">单价</th>
+                            <th class="text-center">数量</th>
+                            <th class="text-right">小计</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 导出 -->
+        <div class="export-btns no-print">
+            <button class="btn btn-primary" onclick="printQuote()">🖨️ 打印/另存PDF</button>
+            <button class="btn btn-secondary" onclick="exportCSV()">⬇️ 导出CSV</button>
+        </div>
+    </div>
+
+    <div class="footer no-print">
+        小米全屋智能报价系统 · 专为智能集成商设计
+    </div>
+</div>
+
+<script>
+// ================= 产品数据库 =================
+const PRODUCTS = {
+    "智能照明": {
+        "基础版": [
+            { name: "小米智能开关(单火单键)", price: 59, unit: "个", tags: ["开关"] },
+            { name: "小米智能开关(单火双键)", price: 69, unit: "个", tags: ["开关"] },
+            { name: "米家LED灯泡(蓝牙Mesh)", price: 29, unit: "个", tags: ["灯具"] },
+        ],
+        "标准版": [
+            { name: "小米智能开关(零火单键)", price: 89, unit: "个", tags: ["开关"] },
+            { name: "小米智能开关(零火双键)", price: 99, unit: "个", tags: ["开关"] },
+            { name: "小米智能开关(零火三键)", price: 109, unit: "个", tags: ["开关"] },
+            { name: "米家吸顶灯(客厅95W)", price: 399, unit: "个", tags: ["灯具", "客厅"] },
+            { name: "米家吸顶灯(卧室45W)", price: 249, unit: "个", tags: ["灯具", "卧室"] },
+        ],
+        "旗舰版": [
+            { name: "Aqara智能开关H1(零火单键)", price: 159, unit: "个", tags: ["开关"] },
+            { name: "Aqara智能开关H1(零火双键)", price: 179, unit: "个", tags: ["开关"] },
+            { name: "Aqara智能开关H1(零火三键)", price: 199, unit: "个", tags: ["开关"] },
+            { name: "Yeelight光璨吸顶灯(客厅)", price: 699, unit: "个", tags: ["灯具", "客厅"] },
+            { name: "Yeelight光璨吸顶灯(卧室)", price: 399, unit: "个", tags: ["灯具", "卧室"] },
+        ],
+    },
+    "智能窗帘": {
+        "基础版": [
+            { name: "米家智能窗帘电机(蓝牙Mesh)", price: 499, unit: "套", tags: ["电机"] },
+            { name: "窗帘轨道(定制3米内)", price: 150, unit: "套", tags: ["轨道"] },
+        ],
+        "标准版": [
+            { name: "小米智能窗帘电机1S", price: 599, unit: "套", tags: ["电机"] },
+            { name: "窗帘轨道(定制4米内)", price: 200, unit: "套", tags: ["轨道"] },
+            { name: "米家光照传感器", price: 49, unit: "个", tags: ["传感器"] },
+        ],
+        "旗舰版": [
+            { name: "Aqara智能窗帘电机C3", price: 899, unit: "套", tags: ["电机"] },
+            { name: "Aqara窗帘轨道(定制5米内)", price: 300, unit: "套", tags: ["轨道"] },
+            { name: "Aqara智能管状电机", price: 699, unit: "套", tags: ["电机"] },
+        ],
+    },
+    "智能门锁": {
+        "基础版": [
+            { name: "小米智能门锁E10", price: 799, unit: "套", tags: ["门锁"] },
+        ],
+        "标准版": [
+            { name: "小米智能门锁1S", price: 1299, unit: "套", tags: ["门锁"] },
+        ],
+        "旗舰版": [
+            { name: "小米智能门锁M20 Pro", price: 2799, unit: "套", tags: ["门锁"] },
+            { name: "小米人脸识别智能门锁X", price: 3299, unit: "套", tags: ["门锁"] },
+        ],
+    },
+    "安防监控": {
+        "基础版": [
+            { name: "小米智能摄像机2云台版", price: 199, unit: "个", tags: ["摄像机"] },
+            { name: "米家人体传感器2", price: 49, unit: "个", tags: ["人体传感器"] },
+            { name: "米家门窗传感器2", price: 49, unit: "个", tags: ["门窗传感器"] },
+        ],
+        "标准版": [
+            { name: "小米智能摄像机3 Pro", price: 299, unit: "个", tags: ["摄像机"] },
+            { name: "小米室外摄像机AW300", price: 249, unit: "个", tags: ["摄像机"] },
+            { name: "Aqara人体传感器P1", price: 89, unit: "个", tags: ["人体传感器"] },
+            { name: "Aqara门窗传感器P1", price: 69, unit: "个", tags: ["门窗传感器"] },
+            { name: "小米烟感卫士", price: 99, unit: "个", tags: ["烟感"] },
+            { name: "小米水浸卫士", price: 59, unit: "个", tags: ["水浸"] },
+        ],
+        "旗舰版": [
+            { name: "小米室外摄像机CW500双摄", price: 349, unit: "个", tags: ["摄像机"] },
+            { name: "小米智能摄像机C500双摄", price: 299, unit: "个", tags: ["摄像机"] },
+            { name: "Aqara人体存在传感器FP2", price: 399, unit: "个", tags: ["人体传感器"] },
+            { name: "Aqara智能可视门铃G4", price: 599, unit: "套", tags: ["门铃"] },
+            { name: "小米天然气卫士", price: 179, unit: "个", tags: ["气感"] },
+        ],
+    },
+    "环境控制": {
+        "基础版": [
+            { name: "米家空调伴侣2", price: 79, unit: "个", tags: ["空调伴侣"] },
+            { name: "米家蓝牙温湿度计2", price: 29, unit: "个", tags: ["温湿度"] },
+        ],
+        "标准版": [
+            { name: "小米空调伴侣Pro", price: 129, unit: "个", tags: ["空调伴侣"] },
+            { name: "米家温湿度传感器3", price: 49, unit: "个", tags: ["温湿度"] },
+            { name: "米家智能除湿机", price: 699, unit: "台", tags: ["除湿机"] },
+        ],
+        "旗舰版": [
+            { name: "小米空调伴侣Pro(带网关)", price: 159, unit: "个", tags: ["空调伴侣"] },
+            { name: "Aqara温湿度传感器", price: 79, unit: "个", tags: ["温湿度"] },
+            { name: "米家全效空气净化器", price: 3699, unit: "台", tags: ["净化器"] },
+        ],
+    },
+    "智能家电": {
+        "基础版": [
+            { name: "米家智能插座3", price: 49, unit: "个", tags: ["智能插座"] },
+            { name: "米家万能遥控", price: 79, unit: "个", tags: ["遥控"] },
+        ],
+        "标准版": [
+            { name: "小米小爱音箱Play增强版", price: 149, unit: "个", tags: ["音箱"] },
+            { name: "米家智能插座3", price: 49, unit: "个", tags: ["智能插座"] },
+            { name: "小米智能家庭屏6", price: 349, unit: "个", tags: ["中控屏"] },
+        ],
+        "旗舰版": [
+            { name: "小米小爱音箱Pro", price: 299, unit: "个", tags: ["音箱"] },
+            { name: "小米智能家庭屏10", price: 899, unit: "个", tags: ["中控屏"] },
+            { name: "小米中枢网关", price: 349, unit: "个", tags: ["网关"] },
+            { name: "小米多模网关2", price: 199, unit: "个", tags: ["网关"] },
+        ],
+    },
+};
+
+// 房间-产品规则
+const MODULE_RULES = {
+    "智能照明": {
+        "客厅": { "开关": 2, "灯具": 1 },
+        "卧室": { "开关": 1, "灯具": 1 },
+        "餐厅": { "开关": 1, "灯具": 1 },
+        "厨房": { "开关": 1, "灯具": 1 },
+        "卫生间": { "开关": 1, "灯具": 1 },
+        "阳台": { "开关": 1, "灯具": 0 },
+        "书房": { "开关": 1, "灯具": 1 },
+    },
+    "智能窗帘": {
+        "客厅": { "电机": 1, "轨道": 1 },
+        "卧室": { "电机": 1, "轨道": 1 },
+        "书房": { "电机": 1, "轨道": 1 },
+    },
+    "智能门锁": {
+        "玄关": { "门锁": 1 },
+    },
+    "安防监控": {
+        "客厅": { "摄像机": 1, "人体传感器": 1 },
+        "玄关": { "人体传感器": 1, "门窗传感器": 1 },
+        "卧室": { "人体传感器": 1 },
+        "厨房": { "烟感": 1 },
+        "卫生间": { "水浸": 1 },
+    },
+    "环境控制": {
+        "客厅": { "空调伴侣": 1, "温湿度": 1 },
+        "卧室": { "空调伴侣": 1, "温湿度": 1 },
+        "书房": { "空调伴侣": 1, "温湿度": 1 },
+    },
+    "智能家电": {
+        "客厅": { "音箱": 1 },
+        "卧室": { "智能插座": 2 },
+        "书房": { "智能插座": 2 },
+    },
+};
+
+// 面积对应房间数
+const AREA_ROOMS = {
+    "50以下":   { "客厅":1, "卧室":1, "餐厅":1, "厨房":1, "卫生间":1, "阳台":1, "玄关":1, "书房":0 },
+    "50-70":    { "客厅":1, "卧室":1, "餐厅":1, "厨房":1, "卫生间":1, "阳台":1, "玄关":1, "书房":0 },
+    "70-90":    { "客厅":1, "卧室":2, "餐厅":1, "厨房":1, "卫生间":1, "阳台":1, "玄关":1, "书房":0 },
+    "90-120":   { "客厅":1, "卧室":3, "餐厅":1, "厨房":1, "卫生间":2, "阳台":1, "玄关":1, "书房":0 },
+    "120-150":  { "客厅":1, "卧室":3, "餐厅":1, "厨房":1, "卫生间":2, "阳台":2, "玄关":1, "书房":1 },
+    "150-200":  { "客厅":1, "卧室":4, "餐厅":1, "厨房":1, "卫生间":2, "阳台":2, "玄关":1, "书房":1 },
+    "200以上":  { "客厅":1, "卧室":5, "餐厅":1, "厨房":1, "卫生间":3, "阳台":2, "玄关":1, "书房":1 },
+};
+
+const ROOM_TYPES = ["客厅", "卧室", "餐厅", "厨房", "卫生间", "阳台", "玄关", "书房"];
+const LEVELS = ["基础版", "标准版", "旗舰版"];
+
+// 模块状态
+let moduleStates = {};
+for (let m of Object.keys(PRODUCTS)) {
+    moduleStates[m] = { enabled: true, level: "标准版" };
+}
+
+let currentQuote = [];
+
+// ================= 初始化 =================
+function init() {
+    renderModules();
+}
+
+function renderModules() {
+    const grid = document.getElementById('moduleGrid');
+    grid.innerHTML = '';
+    for (let name of Object.keys(PRODUCTS)) {
+        const state = moduleStates[name];
+        const box = document.createElement('div');
+        box.className = 'module-box' + (state.enabled ? ' enabled' : '');
+
+        let levelHtml = '';
+        for (let lv of LEVELS) {
+            levelHtml += `
+                <label>
+                    <input type="radio" name="level-${name}" value="${lv}" ${state.level === lv ? 'checked' : ''}
+                        onchange="setLevel('${name}', '${lv}')" ${!state.enabled ? 'disabled' : ''}>
+                    <span>${lv}</span>
+                </label>
+            `;
+        }
+
+        box.innerHTML = `
+            <div class="module-header">
+                <span class="module-name">${name}</span>
+                <button class="toggle-btn ${state.enabled ? 'active' : ''}" onclick="toggleModule('${name}', this)"></button>
+            </div>
+            <div class="level-options">
+                ${levelHtml}
+            </div>
+        `;
+        grid.appendChild(box);
+    }
+}
+
+function toggleModule(name, btn) {
+    moduleStates[name].enabled = !moduleStates[name].enabled;
+    btn.classList.toggle('active');
+    btn.closest('.module-box').classList.toggle('enabled');
+    const radios = btn.closest('.module-box').querySelectorAll('input[type="radio"]');
+    radios.forEach(r => r.disabled = !moduleStates[name].enabled);
+}
+
+function setLevel(name, level) {
+    moduleStates[name].level = level;
+}
+
+function updateRooms() {
+    const area = document.getElementById('areaSelect').value;
+    const rooms = AREA_ROOMS[area];
+    for (let rt of ROOM_TYPES) {
+        document.getElementById('room-' + rt).value = rooms[rt] || 0;
+    }
+}
+
+// ================= 报价计算 =================
+function getRoomConfig() {
+    const cfg = {};
+    for (let rt of ROOM_TYPES) {
+        cfg[rt] = parseInt(document.getElementById('room-' + rt).value) || 0;
+    }
+    return cfg;
+}
+
+function findProduct(moduleName, level, ptype, roomType) {
+    const products = PRODUCTS[moduleName][level];
+    // 先按类型+房间精确匹配
+    for (let p of products) {
+        if (p.tags.includes(ptype) && p.tags.includes(roomType)) return p;
+    }
+    // 再按类型匹配
+    for (let p of products) {
+        if (p.tags.includes(ptype)) return p;
+    }
+    // 兜底：开关类匹配开关
+    if (ptype === '开关') {
+        for (let p of products) if (p.tags.includes('开关')) return p;
+    }
+    if (ptype === '灯具') {
+        for (let p of products) if (p.tags.includes('灯具')) return p;
+    }
+    return products[0];
+}
+
+function generateQuote() {
+    const roomConfig = getRoomConfig();
+    currentQuote = [];
+
+    for (let moduleName of Object.keys(PRODUCTS)) {
+        const state = moduleStates[moduleName];
+        if (!state.enabled) continue;
+        const level = state.level;
+        const rules = MODULE_RULES[moduleName];
+        if (!rules) continue;
+
+        for (let roomType of ROOM_TYPES) {
+            const roomCount = roomConfig[roomType];
+            if (roomCount <= 0 || !rules[roomType]) continue;
+
+            const roomRules = rules[roomType];
+            for (let ptype of Object.keys(roomRules)) {
+                const qtyPerRoom = roomRules[ptype];
+                const totalQty = qtyPerRoom * roomCount;
+                if (totalQty <= 0) continue;
+
+                const product = findProduct(moduleName, level, ptype, roomType);
+                const subtotal = product.price * totalQty;
+
+                currentQuote.push({
+                    module: moduleName,
+                    level: level,
+                    room: roomType,
+                    product: product.name,
+                    unitPrice: product.price,
+                    unit: product.unit,
+                    quantity: totalQty,
+                    subtotal: subtotal,
+                });
+            }
+        }
+    }
+
+    showResult();
+}
+
+function showResult() {
+    const resultArea = document.getElementById('resultArea');
+    if (currentQuote.length === 0) {
+        alert('未选择任何功能模块，请至少启用一个模块');
+        return;
+    }
+    resultArea.classList.remove('hidden');
+
+    // 总金额
+    const grandTotal = currentQuote.reduce((s, item) => s + item.subtotal, 0);
+    document.getElementById('totalPrice').textContent = '¥ ' + grandTotal.toLocaleString();
+    document.getElementById('totalNote').textContent = `共 ${currentQuote.length} 项产品`;
+
+    // 按模块汇总
+    const summary = {};
+    for (let item of currentQuote) {
+        const key = item.module + ' - ' + item.level;
+        if (!summary[key]) summary[key] = { items: 0, amount: 0 };
+        summary[key].items += item.quantity;
+        summary[key].amount += item.subtotal;
+    }
+
+    let summaryHtml = '';
+    let summaryTotal = 0;
+    for (let key of Object.keys(summary)) {
+        summaryTotal += summary[key].amount;
+        summaryHtml += `
+            <div class="summary-row">
+                <span class="summary-label">${key}</span>
+                <span class="summary-value">¥ ${summary[key].amount.toLocaleString()} (${summary[key].items}件)</span>
+            </div>
+        `;
+    }
+    summaryHtml += `
+        <div class="summary-row">
+            <span class="summary-label">产品费用合计</span>
+            <span class="summary-total">¥ ${summaryTotal.toLocaleString()}</span>
+        </div>
+    `;
+    document.getElementById('summaryArea').innerHTML = summaryHtml;
+
+    // 详细表格
+    let tableHtml = '';
+    for (let item of currentQuote) {
+        tableHtml += `
+            <tr>
+                <td>${item.module}</td>
+                <td>${item.level}</td>
+                <td>${item.room}</td>
+                <td>${item.product}</td>
+                <td class="text-right">${item.unitPrice}</td>
+                <td class="text-center">${item.quantity} ${item.unit}</td>
+                <td class="text-right">${item.subtotal.toLocaleString()}</td>
+            </tr>
+        `;
+    }
+    document.getElementById('detailTable').innerHTML = tableHtml;
+
+    // 更新安装费
+    updateInstallFee();
+
+    // 滚动到结果
+    resultArea.scrollIntoView({ behavior: 'smooth' });
+}
+
+function updateInstallFee() {
+    const rate = parseInt(document.getElementById('installRate').value) / 100;
+    document.getElementById('rateValue').textContent = (rate * 100).toFixed(0) + '%';
+
+    const productFee = currentQuote.reduce((s, item) => s + item.subtotal, 0);
+    const installFee = Math.round(productFee * rate);
+    const grandTotal = productFee + installFee;
+
+    document.getElementById('productFee').textContent = '¥ ' + productFee.toLocaleString();
+    document.getElementById('installFee').textContent = '¥ ' + installFee.toLocaleString();
+    document.getElementById('grandTotal').textContent = '¥ ' + grandTotal.toLocaleString();
+}
+
+function clearQuote() {
+    currentQuote = [];
+    document.getElementById('resultArea').classList.add('hidden');
+    for (let m of Object.keys(PRODUCTS)) {
+        moduleStates[m] = { enabled: true, level: "标准版" };
+    }
+    renderModules();
+    document.getElementById('areaSelect').value = '90-120';
+    updateRooms();
+}
+
+function printQuote() {
+    window.print();
+}
+
+function exportCSV() {
+    if (currentQuote.length === 0) return;
+    const customer = document.getElementById('customerName').value || '未填写';
+    const phone = document.getElementById('customerPhone').value || '未填写';
+    const address = document.getElementById('customerAddress').value || '未填写';
+    const date = new Date().toLocaleDateString('zh-CN');
+
+    let csv = '﻿'; // BOM
+    csv += `小米全屋智能报价单\n`;
+    csv += `客户姓名,${customer}\n`;
+    csv += `联系电话,${phone}\n`;
+    csv += `项目地址,${address}\n`;
+    csv += `报价日期,${date}\n\n`;
+    csv += '功能模块,档位,安装位置,产品名称,单价,单位,数量,小计\n';
+
+    let total = 0;
+    for (let item of currentQuote) {
+        total += item.subtotal;
+        csv += `${item.module},${item.level},${item.room},"${item.product}",${item.unitPrice},${item.unit},${item.quantity},${item.subtotal}\n`;
+    }
+
+    const rate = parseInt(document.getElementById('installRate').value) / 100;
+    const installFee = Math.round(total * rate);
+
+    csv += `\n产品费用合计,,,,,,,${total}\n`;
+    csv += `安装调试费(${(rate*100).toFixed(0)}%),,,,,,,${installFee}\n`;
+    csv += `含安装总价,,,,,,,${total + installFee}\n`;
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `小米智能报价_${new Date().toISOString().slice(0,10)}.csv`;
+    link.click();
+}
+
+// 启动
+init();
+</script>
+</body>
+</html>
